@@ -4,7 +4,7 @@ const SUBS=[['filosofia','Filosofía','#c9b1ff'],['historia','Historia','#ffb27a
 const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),to64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
-let items=[],docs={},open={},file=null,prompt=null,key=null;
+let items=[],docs={},open={},file=null,prompt=null,key=null,autor='';
 // La contraseña no se guarda en ningún sitio: sirve para calcular la clave que descifra datos.json.
 const load=async()=>file||(file=await(await fetch('datos.json')).json());
 async function derive(p){const f=await load(),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(p).trim().replace(/\s+/g,' ')),'PBKDF2',false,['deriveBits']);
@@ -31,7 +31,7 @@ const li=(x,w)=>{const done=x.st==='listo',r=done&&Object.hasOwn(docs,x.r);
 function reader(){
   const k=location.hash.slice(1),d=Object.hasOwn(docs,k)?docs[k]:null;
   document.querySelector('header').hidden=document.querySelector('footer').hidden=!!d;if(!d)return false;
-  $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2>${pdf(k)?`<p><button class="pri" data-p="${esc(k)}">Descargar PDF</button></p>`:''}<details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
+  $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2><p class="by">${esc(autor)}</p>${pdf(k)?`<p><button class="pri" data-p="${esc(k)}">Descargar PDF</button></p>`:''}<details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
   const hs=[...$('main').querySelectorAll('h3,h4')],toc=$('main').querySelector('.toc');
   toc.lastElementChild.innerHTML=hs.map((h,i)=>`<button data-h="${i}" class="${h.tagName==='H4'?'s':''}">${esc(h.textContent)}</button>`).join('');
   toc.onclick=e=>{const b=e.target.closest('[data-h]');if(b)hs[b.dataset.h].scrollIntoView()};
@@ -46,7 +46,7 @@ function draw(){
       return `<button data-k="${k}" data-t="${t}" class="${a.length?'has':''}" aria-expanded="${open[k]===t}"><b>${t}º trim.</b>${r?r+(r>1?' listos':' listo'):a.length?'Haciéndolo':'Nada aún'}</button>`}).join('');
     const l=open[k]?items.filter(x=>x.s===k&&x.t===open[k]):0;
     return `<section><div class="sub" style="background:${c}"><div class="in"><h2>${n}</h2><div class="tabs">${tabs}</div></div></div>${l?`<div class="in">${l.length?'<ul class="list">'+l.map(x=>li(x)).join('')+'</ul>':`<p class="none">Todavía no tengo nada de ${n} en el ${open[k]}º trimestre.</p>`}</div>`:''}</section>`}).join('')}
-function enter(d,s){items=d.items;docs=d.docs;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+function enter(d,s){items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
   $('who').textContent=s.n+', clase '+s.c;$('login').hidden=true;$('app').hidden=false;draw()}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
@@ -59,7 +59,7 @@ $('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
 $('q').oninput=draw;
 $('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
-$('out').onclick=()=>{ses(null);items=[];docs={};key=null;$('main').textContent='';location.hash='';gate()};
+$('out').onclick=()=>{ses(null);items=[];docs={};key=null;autor=$('by').textContent='';$('main').textContent='';location.hash='';gate()};
 const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true);
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',hide);

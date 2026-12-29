@@ -43,3 +43,4 @@ header .in{padding-top:max(26px,calc(env(safe-area-inset-top) + 12px))}
 #login input,#login select{background:#fff;border-color:#1b1722;color:#1b1722}#login .pri{background:#1b1722;color:#fff;min-height:50px}
 #login .ins{background:none;text-decoration:underline;width:100%;margin-top:10px}#err{min-height:24px;font-weight:600}#login :focus-visible{outline-color:#1b1722}
 .toc{margin-bottom:18px}
+header #by{color:var(--ink);font-weight:600}.read .by{color:var(--soft);margin-top:-6px}
