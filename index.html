@@ -11,14 +11,13 @@
 <label>Clase<select id="lc" required><option value="">Elige tu clase</option><option>X</option><option>C</option><option>H</option></select></label>
 <label>Contraseña<input id="lp" type="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>
 <label class="chk"><input id="ls" type="checkbox"><span>Mostrar la contraseña</span></label>
-<p class="avi">Felipe verá tu nombre, tu clase y los días que entras. Se guarda en su hoja de Google.</p><div id="err" role="status"></div><button class="pri" id="lb">Entrar</button></form>
-<button class="ins" data-ins>Poner la app en la pantalla de inicio</button>
-<button class="ins" data-vid>Ver el vídeo de cómo se hace</button></div></div>
+<div id="err" role="status"></div><button class="pri" id="lb">Entrar</button><p class="avi">Se registra tu nombre y clase al entrar</p></form>
+<button class="ins" data-ins>Cómo descargar la app</button></div></div>
 <div id="app" hidden>
-<header><div class="in"><div><h1>Apuntes de Felipe</h1><p id="by"></p><p>Toca un trimestre para ver qué hay.</p></div>
+<header><div class="in"><div><h1>Apuntes de Felipe</h1><p id="by"></p><p id="hi"></p><p>Toca un trimestre para ver qué hay.</p><button class="ed" data-ins>Cómo descargar la app</button></div>
 <div class="tools"><input id="q" type="search" placeholder="Buscar un tema" aria-label="Buscar un tema"></div></div></header>
 <main id="main"></main>
-<footer class="in"><p>Si un tema no sale aquí, es que todavía no lo tengo.</p><p>Felipe ve tu nombre, tu clase y los días que entras.</p><div class="who"><span id="who"></span><span class="row"><button class="ed" data-ins>Instalar</button><button class="ed" data-vid>Vídeo guía</button><button class="ed" id="out">Salir</button></span></div></footer>
+<footer class="in"><p>Si un tema no sale aquí, es que todavía no lo tengo.</p><div class="who"><span id="who"></span><span class="row"><button class="ed" id="out">Salir</button></span></div></footer>
 </div>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Ponerla en tu móvil</h2><p id="how"></p><div class="two"><button class="ed" data-m="iphone" aria-pressed="false">iPhone</button><button class="ed" data-m="android" aria-pressed="false">Android</button></div><video id="vid" poster="guia.jpg" preload="none" controls playsinline muted aria-label="Vídeo sin sonido: cómo poner la app en la pantalla de inicio de tu móvil"></video><button class="pri" id="ok">Entendido</button></dialog>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Cómo descargar la app</h2><p id="how">¿Qué móvil tienes?</p><div class="two"><button class="ed" data-m="iphone" aria-pressed="false">iPhone</button><button class="ed" data-m="android" aria-pressed="false">Android</button></div><button class="pri" id="now" hidden>Instalar ahora</button><p id="tip"></p><video id="vid" hidden poster="guia.jpg" preload="none" controls playsinline muted aria-label="Vídeo sin sonido: cómo poner la app en la pantalla de inicio de tu móvil"></video><button class="pri" id="ok">Cerrar</button></dialog>
 <script src="app.js"></script></body></html>

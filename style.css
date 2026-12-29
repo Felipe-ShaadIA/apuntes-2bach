@@ -47,3 +47,4 @@ header #by{color:var(--ink);font-weight:600}.read .by{color:var(--soft);margin-t
 #dlg{max-height:94dvh;overflow:auto}#vid{display:block;width:auto;max-width:100%;height:min(56dvh,620px);aspect-ratio:9/16;margin:14px auto;border-radius:14px;background:#c9b1ff}#dlg .two{margin-top:12px}#ok{width:100%}
 #dlg [aria-pressed=true]{background:var(--act);color:var(--bg)}
 #login .avi{font-size:15px;line-height:1.4;margin:0}
+#login .avi{text-align:center;margin-top:-4px}header #hi{color:var(--ink);font:700 26px/1.15 Gabarito,Figtree,sans-serif;margin-top:12px}header [data-ins]{margin-top:12px}#now{width:100%;margin-top:12px}#tip{margin:10px 0 0;text-align:center}#tip:empty{display:none}#dlg #ok{margin-top:12px}

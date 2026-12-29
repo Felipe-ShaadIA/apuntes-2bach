@@ -56,28 +56,28 @@ async function apuntar(){
   enviando=false}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)apuntar()});addEventListener('online',apuntar);
 function enter(d,s){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
-  $('who').textContent=s.n+', clase '+s.c;$('login').hidden=true;$('app').hidden=false;draw()}
+  $('who').textContent=s.n+', clase '+s.c;$('hi').textContent='Bienvenido/a, '+s.n;$('login').hidden=true;$('app').hidden=false;draw()}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
   $('lb').disabled=true;$('err').textContent='Entrando…';
   try{await load()}catch(x){$('err').textContent='No hay conexión. Prueba otra vez.';$('lb').disabled=false;return}
-  try{const raw=await derive($('lp').value),d=await decrypt(raw),s={n,c:$('lc').value,k:to64(raw)};ses(s);$('lp').value='';$('err').textContent='';enter(d,s)}
+  try{const raw=await derive($('lp').value),d=await decrypt(raw),s={n,c:$('lc').value,k:to64(raw)};ses(s);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});$('lp').value='';$('err').textContent='';enter(d,s)}
   catch(x){$('err').textContent='La contraseña no es correcta.'}
   $('lb').disabled=false};
 $('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
 $('q').oninput=draw;
 $('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
-$('out').onclick=()=>{ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent='';$('main').textContent='';location.hash='';gate()};
-const ins=document.querySelectorAll('[data-ins]'),hide=()=>{ins.forEach(b=>b.hidden=true);document.querySelectorAll('[data-vid]').forEach(b=>b.hidden=true)};
+$('out').onclick=()=>{ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent=$('hi').textContent='';$('main').textContent='';location.hash='';gate()};
+const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true),ms=$('dlg').querySelectorAll('[data-m]');
+const TIP={iphone:'Tiene que ser en Safari.',android:'Tiene que ser en Chrome.'};
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',hide);
-ins.forEach(b=>b.onclick=()=>{if(prompt){prompt.prompt();prompt=null;return}
-  $('how').textContent=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'Abre esta página en Safari, toca el botón Compartir (el cuadrado con la flecha hacia arriba) y elige «Añadir a pantalla de inicio».':'Abre esta página en Chrome, toca el menú de los tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';$('dlg').showModal()});
-document.querySelectorAll('[data-vid]').forEach(b=>b.onclick=()=>{$('how').textContent='Elige tu móvil:';$('dlg').showModal()});
-const ms=$('dlg').querySelectorAll('[data-m]'),pick=m=>{ms.forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('vid').src='guia-'+m+'.mp4'};
-ms.forEach(b=>b.onclick=()=>{pick(b.dataset.m);$('vid').play().catch(()=>{})});
-pick(/Android/.test(navigator.userAgent)?'android':'iphone');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',()=>{hide();$('dlg').close()});
+function pick(m){ms.forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('vid').hidden=!m;$('tip').textContent=m?TIP[m]:'';$('now').hidden=!(m==='android'&&prompt);
+  if(m){$('vid').src='guia-'+m+'.mp4';$('vid').play().catch(()=>{})}}
+ins.forEach(b=>b.onclick=()=>{pick('');$('dlg').showModal()});
+ms.forEach(b=>b.onclick=()=>pick(b.dataset.m));
+$('now').onclick=()=>{if(prompt)prompt.prompt();prompt=null;$('now').hidden=true};
 $('dlg').addEventListener('close',()=>$('vid').pause());
 $('ok').onclick=()=>$('dlg').close();
 (async()=>{const s=ses();let viejo=null;try{viejo=localStorage.getItem('apuntes-sesion');localStorage.removeItem('apuntes-sesion')}catch(e){}
