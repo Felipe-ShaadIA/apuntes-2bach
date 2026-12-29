@@ -1,0 +1,61 @@
+{
+const $=i=>document.getElementById(i),KEY='apuntes-sesion';
+const SUBS=[['filosofia','Filosofía','#c9b1ff'],['historia','Historia','#ffb27a'],['xeografia','Xeografía','#8fd694'],['empresa','Empresa','#ffd84d'],['ingles','Inglés','#ff9fb2'],['galego','Galego','#86ccff'],['castellano','Castellano','#ff8d7a'],['mates','Matemáticas','#7fdfd4'],['psicoloxia','Psicoloxía','#f2a6e8']];
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),to64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+let items=[],docs={},open={},file=null,prompt=null;
+// La contraseña no se guarda en ningún sitio: sirve para calcular la clave que descifra datos.json.
+const load=async()=>file||(file=await(await fetch('datos.json')).json());
+async function derive(p){const f=await load(),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(p).trim().replace(/\s+/g,' ')),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(f.sal),iterations:f.vueltas},k,256)}
+async function decrypt(raw){const f=await load(),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(f.iv)},k,b64(f.datos))))}
+const ses=v=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY));v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){return null}};
+const body=x=>Object.hasOwn(docs,x.r)?norm(docs[x.r].h.replace(/<[^>]+>/g,'')):'';
+const day=d=>{const p=String(d).split('-');return +p[2]+' '+(M[p[1]-1]||'')};
+const li=(x,w)=>{const done=x.st==='listo',r=done&&Object.hasOwn(docs,x.r);
+  return `<li><div><strong>${esc(x.n)}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
+function reader(){
+  const k=location.hash.slice(1),d=Object.hasOwn(docs,k)?docs[k]:null;
+  document.querySelector('header').hidden=document.querySelector('footer').hidden=!!d;if(!d)return false;
+  $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2><details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
+  const hs=[...$('main').querySelectorAll('h3,h4')],toc=$('main').querySelector('.toc');
+  toc.lastElementChild.innerHTML=hs.map((h,i)=>`<button data-h="${i}" class="${h.tagName==='H4'?'s':''}">${esc(h.textContent)}</button>`).join('');
+  toc.onclick=e=>{const b=e.target.closest('[data-h]');if(b)hs[b.dataset.h].scrollIntoView()};
+  $('back').onclick=()=>{location.hash=''};return true}
+function draw(){
+  if(reader())return;
+  const q=norm($('q').value.trim());
+  if(q){const r=items.filter(x=>{const s=SUBS.find(s=>s[0]===x.s);return norm(x.n+' '+(s?s[1]:'')).includes(q)||body(x).includes(q)});
+    $('main').innerHTML='<div class="in">'+(r.length?'<ul class="list">'+r.map(x=>li(x,SUBS.find(s=>s[0]===x.s)[1]+', '+x.t+'º trimestre')).join('')+'</ul>':'<p class="none">Eso todavía no lo tengo.</p>')+'</div>';return}
+  $('main').innerHTML=SUBS.map(([k,n,c])=>{
+    const tabs=[2,3].map(t=>{const a=items.filter(x=>x.s===k&&x.t===t),r=a.filter(x=>x.st==='listo').length;
+      return `<button data-k="${k}" data-t="${t}" class="${a.length?'has':''}" aria-expanded="${open[k]===t}"><b>${t}º trim.</b>${r?r+(r>1?' listos':' listo'):a.length?'Haciéndolo':'Nada aún'}</button>`}).join('');
+    const l=open[k]?items.filter(x=>x.s===k&&x.t===open[k]):0;
+    return `<section><div class="sub" style="background:${c}"><div class="in"><h2>${n}</h2><div class="tabs">${tabs}</div></div></div>${l?`<div class="in">${l.length?'<ul class="list">'+l.map(x=>li(x)).join('')+'</ul>':`<p class="none">Todavía no tengo nada de ${n} en el ${open[k]}º trimestre.</p>`}</div>`:''}</section>`}).join('')}
+function enter(d,s){items=d.items;docs=d.docs;open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+  $('who').textContent=s.n+', clase '+s.c;$('login').hidden=true;$('app').hidden=false;draw()}
+function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
+$('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
+  $('lb').disabled=true;$('err').textContent='Entrando…';
+  try{await load()}catch(x){$('err').textContent='No hay conexión. Prueba otra vez.';$('lb').disabled=false;return}
+  try{const raw=await derive($('lp').value),d=await decrypt(raw),s={n,c:$('lc').value,k:to64(raw)};ses(s);$('lp').value='';$('err').textContent='';enter(d,s)}
+  catch(x){$('err').textContent='La contraseña no es correcta.'}
+  $('lb').disabled=false};
+$('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
+$('q').oninput=draw;
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
+addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
+$('out').onclick=()=>{ses(null);items=[];docs={};$('main').textContent='';location.hash='';gate()};
+const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true);
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',hide);
+ins.forEach(b=>b.onclick=()=>{if(prompt){prompt.prompt();prompt=null;return}
+  $('how').textContent=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'Abre esta página en Safari, toca el botón Compartir (el cuadrado con la flecha hacia arriba) y elige «Añadir a pantalla de inicio».':'Abre esta página en Chrome, toca el menú de los tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';$('dlg').showModal()});
+$('ok').onclick=()=>$('dlg').close();
+(async()=>{const s=ses();if(!s||!s.k)return gate();
+  try{await load()}catch(e){return gate('No hay conexión. Prueba otra vez.')}
+  try{enter(await decrypt(b64(s.k)),s)}catch(e){ses(null);gate('La contraseña ha cambiado. Escribe la nueva.')}})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}

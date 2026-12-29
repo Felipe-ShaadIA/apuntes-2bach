@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apuntes de Felipe</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none'">
+<meta name="theme-color" content="#c9b1ff"><meta name="apple-mobile-web-app-title" content="Apuntes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css">
+</head><body>
+<div id="login" hidden><div><h1>Apuntes de Felipe</h1><p>2º de Bachillerato</p>
+<form id="lf"><label>Nombre<input id="ln" required maxlength="40" autocomplete="given-name"></label>
+<label>Clase<select id="lc" required><option value="">Elige tu clase</option><option>X</option><option>C</option><option>H</option></select></label>
+<label>Contraseña<input id="lp" type="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>
+<label class="chk"><input id="ls" type="checkbox"><span>Mostrar la contraseña</span></label>
+<div id="err" role="status"></div><button class="pri" id="lb">Entrar</button></form>
+<button class="ins" data-ins>Poner la app en la pantalla de inicio</button></div></div>
+<div id="app" hidden>
+<header><div class="in"><div><h1>Apuntes de Felipe</h1><p>Toca un trimestre para ver qué hay.</p></div>
+<div class="tools"><input id="q" type="search" placeholder="Buscar un tema" aria-label="Buscar un tema"></div></div></header>
+<main id="main"></main>
+<footer class="in"><p>Si un tema no sale aquí, es que todavía no lo tengo.</p><div class="who"><span id="who"></span><span class="row"><button class="ed" data-ins>Instalar</button><button class="ed" id="out">Salir</button></span></div></footer>
+</div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Ponerla en tu móvil</h2><p id="how"></p><button class="pri" id="ok">Entendido</button></dialog>
+<script src="app.js"></script></body></html>
