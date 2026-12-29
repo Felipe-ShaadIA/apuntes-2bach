@@ -4,7 +4,7 @@ const SUBS=[['filosofia','Filosofía','#c9b1ff'],['historia','Historia','#ffb27a
 const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),to64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
-let items=[],docs={},open={},file=null,prompt=null;
+let items=[],docs={},open={},file=null,prompt=null,key=null;
 // La contraseña no se guarda en ningún sitio: sirve para calcular la clave que descifra datos.json.
 const load=async()=>file||(file=await(await fetch('datos.json')).json());
 async function derive(p){const f=await load(),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(p).trim().replace(/\s+/g,' ')),'PBKDF2',false,['deriveBits']);
@@ -12,14 +12,26 @@ async function derive(p){const f=await load(),k=await crypto.subtle.importKey('r
 async function decrypt(raw){const f=await load(),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(f.iv)},k,b64(f.datos))))}
 const ses=v=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY));v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){return null}};
+const pdf=k=>Object.hasOwn(docs,k)&&/^p\d+$/.test(docs[k].p||'');
+async function download(k,b){
+  const old=b.textContent;b.disabled=true;b.textContent='Un momento…';let msg='';
+  try{
+    const r=await fetch(docs[k].p+'.bin');if(!r.ok)throw 0;
+    const raw=new Uint8Array(await r.arrayBuffer()),c=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
+    const f=new File([await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},c,raw.slice(12))],docs[k].t.replace(/[^\p{L}\d ,-]/gu,'')+'.pdf',{type:'application/pdf'});
+    const ios=/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);let done=false;
+    if(ios&&navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});done=true}catch(e){done=e.name==='AbortError'}
+    if(!done){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  }catch(e){msg='No se pudo, prueba otra vez'}
+  b.disabled=false;b.textContent=msg||old;if(msg)setTimeout(()=>{b.textContent=old},3000)}
 const body=x=>Object.hasOwn(docs,x.r)?norm(docs[x.r].h.replace(/<[^>]+>/g,'')):'';
 const day=d=>{const p=String(d).split('-');return +p[2]+' '+(M[p[1]-1]||'')};
 const li=(x,w)=>{const done=x.st==='listo',r=done&&Object.hasOwn(docs,x.r);
-  return `<li><div><strong>${esc(x.n)}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
+  return `<li><div><strong>${esc(x.n)}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>${pdf(x.r)?`<button class="ed" data-p="${esc(x.r)}" aria-label="Descargar el PDF de ${esc(x.n)}">PDF</button>`:''}`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
 function reader(){
   const k=location.hash.slice(1),d=Object.hasOwn(docs,k)?docs[k]:null;
   document.querySelector('header').hidden=document.querySelector('footer').hidden=!!d;if(!d)return false;
-  $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2><details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
+  $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2>${pdf(k)?`<p><button class="pri" data-p="${esc(k)}">Descargar PDF</button></p>`:''}<details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
   const hs=[...$('main').querySelectorAll('h3,h4')],toc=$('main').querySelector('.toc');
   toc.lastElementChild.innerHTML=hs.map((h,i)=>`<button data-h="${i}" class="${h.tagName==='H4'?'s':''}">${esc(h.textContent)}</button>`).join('');
   toc.onclick=e=>{const b=e.target.closest('[data-h]');if(b)hs[b.dataset.h].scrollIntoView()};
@@ -34,7 +46,7 @@ function draw(){
       return `<button data-k="${k}" data-t="${t}" class="${a.length?'has':''}" aria-expanded="${open[k]===t}"><b>${t}º trim.</b>${r?r+(r>1?' listos':' listo'):a.length?'Haciéndolo':'Nada aún'}</button>`}).join('');
     const l=open[k]?items.filter(x=>x.s===k&&x.t===open[k]):0;
     return `<section><div class="sub" style="background:${c}"><div class="in"><h2>${n}</h2><div class="tabs">${tabs}</div></div></div>${l?`<div class="in">${l.length?'<ul class="list">'+l.map(x=>li(x)).join('')+'</ul>':`<p class="none">Todavía no tengo nada de ${n} en el ${open[k]}º trimestre.</p>`}</div>`:''}</section>`}).join('')}
-function enter(d,s){items=d.items;docs=d.docs;open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+function enter(d,s){items=d.items;docs=d.docs;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
   $('who').textContent=s.n+', clase '+s.c;$('login').hidden=true;$('app').hidden=false;draw()}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
@@ -45,9 +57,9 @@ $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n
   $('lb').disabled=false};
 $('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
 $('q').oninput=draw;
-$('main').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
+$('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
-$('out').onclick=()=>{ses(null);items=[];docs={};$('main').textContent='';location.hash='';gate()};
+$('out').onclick=()=>{ses(null);items=[];docs={};key=null;$('main').textContent='';location.hash='';gate()};
 const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true);
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',hide);
