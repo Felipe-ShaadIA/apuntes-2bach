@@ -1,5 +1,5 @@
 {
-const $=i=>document.getElementById(i),KEY='apuntes-sesion';
+const $=i=>document.getElementById(i),KEY='apuntes-sesion-2',DIA='apuntes-dia';
 const SUBS=[['filosofia','Filosofía','#c9b1ff'],['historia','Historia','#ffb27a'],['xeografia','Xeografía','#8fd694'],['empresa','Empresa','#ffd84d'],['ingles','Inglés','#ff9fb2'],['galego','Galego','#86ccff'],['castellano','Castellano','#ff8d7a'],['mates','Matemáticas','#7fdfd4'],['psicoloxia','Psicoloxía','#f2a6e8']];
 const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -46,7 +46,16 @@ function draw(){
       return `<button data-k="${k}" data-t="${t}" class="${a.length?'has':''}" aria-expanded="${open[k]===t}"><b>${t}º trim.</b>${r?r+(r>1?' listos':' listo'):a.length?'Haciéndolo':'Nada aún'}</button>`}).join('');
     const l=open[k]?items.filter(x=>x.s===k&&x.t===open[k]):0;
     return `<section><div class="sub" style="background:${c}"><div class="in"><h2>${n}</h2><div class="tabs">${tabs}</div></div></div>${l?`<div class="in">${l.length?'<ul class="list">'+l.map(x=>li(x)).join('')+'</ul>':`<p class="none">Todavía no tengo nada de ${n} en el ${open[k]}º trimestre.</p>`}</div>`:''}</section>`}).join('')}
-function enter(d,s){items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+// Apunta la entrada (nombre, clase y hora) en la hoja de Felipe, una vez al día por móvil. Se avisa en la pantalla de entrada.
+let yo=null,reg=null,enviando=false;
+async function apuntar(){
+  if(!yo||!reg||enviando)return;const z=new Date(),m=[z.getFullYear(),z.getMonth()+1,z.getDate(),yo.n,yo.c].join('|');
+  try{if(localStorage.getItem(DIA)===m)return}catch(e){}
+  enviando=true;
+  try{await fetch(reg.u,{method:'POST',mode:'no-cors',credentials:'omit',body:new URLSearchParams({[reg.n]:yo.n,[reg.c]:yo.c})});localStorage.setItem(DIA,m)}catch(e){}
+  enviando=false}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)apuntar()});addEventListener('online',apuntar);
+function enter(d,s){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
   $('who').textContent=s.n+', clase '+s.c;$('login').hidden=true;$('app').hidden=false;draw()}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
@@ -59,7 +68,7 @@ $('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
 $('q').oninput=draw;
 $('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
-$('out').onclick=()=>{ses(null);items=[];docs={};key=null;autor=$('by').textContent='';$('main').textContent='';location.hash='';gate()};
+$('out').onclick=()=>{ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent='';$('main').textContent='';location.hash='';gate()};
 const ins=document.querySelectorAll('[data-ins]'),hide=()=>{ins.forEach(b=>b.hidden=true);document.querySelectorAll('[data-vid]').forEach(b=>b.hidden=true)};
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e});addEventListener('appinstalled',hide);
@@ -71,7 +80,8 @@ ms.forEach(b=>b.onclick=()=>{pick(b.dataset.m);$('vid').play().catch(()=>{})});
 pick(/Android/.test(navigator.userAgent)?'android':'iphone');
 $('dlg').addEventListener('close',()=>$('vid').pause());
 $('ok').onclick=()=>$('dlg').close();
-(async()=>{const s=ses();if(!s||!s.k)return gate();
+(async()=>{const s=ses();let viejo=null;try{viejo=localStorage.getItem('apuntes-sesion');localStorage.removeItem('apuntes-sesion')}catch(e){}
+  if(!s||!s.k)return gate(viejo?'Hay un cambio: lee el aviso y vuelve a entrar.':'');
   try{await load()}catch(e){return gate('No hay conexión. Prueba otra vez.')}
   try{enter(await decrypt(b64(s.k)),s)}catch(e){ses(null);gate('La contraseña ha cambiado. Escribe la nueva.')}})();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
