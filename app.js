@@ -28,7 +28,28 @@ const body=x=>Object.hasOwn(docs,x.r)?norm(docs[x.r].h.replace(/<[^>]+>/g,'')):'
 const day=d=>{const p=String(d).split('-');return +p[2]+' '+(M[p[1]-1]||'')};
 const li=(x,w)=>{const done=x.st==='listo',r=done&&Object.hasOwn(docs,x.r);
   return `<li><div><strong>${esc(x.n)}${recien.has(x.id)?' <mark>Nuevo</mark>':''}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>${pdf(x.r)?`<button class="ed" data-p="${esc(x.r)}" aria-label="Descargar el PDF de ${esc(x.n)}">PDF</button>`:''}`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
+// Calendario de exámenes
+let cal=null;
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DIA_S=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const iso=z=>z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0'),fecha=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const sub=x=>SUBS.find(s=>s[0]===x.s)||['','',''],nom=x=>x.n||sub(x)[1],larga=s=>{const z=fecha(s);return DIA_S[z.getDay()]+' '+z.getDate()+' de '+MES[z.getMonth()]};
+const faltan=s=>{const h=fecha(iso(new Date())),n=Math.round((fecha(s)-h)/864e5);return n<0?'Hecho':n===0?'Hoy':n===1?'Mañana':'Faltan '+n+' días'};
+function botonCal(){
+  const b=$('cal');b.hidden=!cal||!!location.hash.slice(1)||!!$('q').value.trim();if(b.hidden)return;
+  const p=cal.ex.filter(x=>x.d>=iso(new Date())).sort((a,b)=>a.d<b.d?-1:1)[0];
+  b.innerHTML=`<span class="in"><span><strong>${esc(cal.t)}</strong><small>${p?'Próximo: '+esc(nom(p))+', '+larga(p.d)+'. '+faltan(p.d):'No hay más exámenes apuntados'}</small></span><span class="go">Ver</span></span>`}
+function calendario(){
+  const hoy=iso(new Date()),ex=[...cal.ex].sort((a,b)=>a.d<b.d?-1:1),meses=[...new Set(ex.map(x=>x.d.slice(0,7)))];
+  $('main').innerHTML=`<article class="read calv"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(cal.t)}</h2>`+meses.map(m=>{
+    const[a,n]=m.split('-').map(Number),pri=(new Date(a,n-1,1).getDay()+6)%7,tot=new Date(a,n,0).getDate();let c='<i></i>'.repeat(pri);
+    for(let d=1;d<=tot;d++){const k=m+'-'+String(d).padStart(2,'0'),e=ex.filter(x=>x.d===k),v=cal.vac.find(v=>k>=v.a&&k<=v.b);
+      c+=`<div class="${v?'vac':''}${k===hoy?' hoy':''}${k<hoy&&e.length?' ya':''}"${e.length?` style="background:${sub(e[0])[2]};color:#1b1722"`:''}><b>${d}</b>${e.map(x=>`<span class="l">${esc(nom(x))}</span><span class="s" aria-hidden="true">${esc(x.c||nom(x).slice(0,4))}</span>`).join('')}</div>`}
+    return `<h3>${MES[n-1][0].toUpperCase()+MES[n-1].slice(1)} ${a}</h3><div class="mes"><em>L</em><em>M</em><em>X</em><em>J</em><em>V</em><em>S</em><em>D</em>${c}</div>${cal.vac.some(v=>v.a.slice(0,7)===m||v.b.slice(0,7)===m)?'<p class="ley"><span></span>Vacaciones</p>':''}`}).join('')+
+  `<h3>Exámenes</h3><ul class="list">${ex.map(x=>`<li class="${x.d<hoy?'ya':''}"><span class="col" style="background:${sub(x)[2]}"></span><div><strong>${esc(nom(x))}</strong><small>${larga(x.d)}</small></div><span class="st">${faltan(x.d)}</span></li>`).join('')}</ul></article>`;
+  $('back').onclick=()=>{location.hash=''}}
 function reader(){
+  botonCal();
+  if(cal&&location.hash==='#calendario'){document.querySelector('header').hidden=document.querySelector('footer').hidden=true;calendario();return true}
   const k=location.hash.slice(1),d=Object.hasOwn(docs,k)?docs[k]:null;
   document.querySelector('header').hidden=document.querySelector('footer').hidden=!!d;if(!d)return false;
   $('main').innerHTML=`<article class="read"><button class="ed" id="back">Volver a las asignaturas</button><h2>${esc(d.t)}</h2><p class="by">${esc(autor)}</p>${pdf(k)?`<p><button class="pri" data-p="${esc(k)}">Descargar PDF</button></p>`:''}<details class="toc"><summary>Índice</summary><div></div></details>${d.h}</article>`;
@@ -70,8 +91,8 @@ function avisar(primera){
 async function refrescar(){
   if(!yo||Date.now()-mirado<60000)return;mirado=Date.now();
   try{const f=await(await fetch('datos.json')).json();if(!yo||f.iv===file.iv)return;const a=file;file=f;
-    try{const d=await decrypt(key);if(!yo)return;items=d.items;docs=d.docs;reg=d.registro;if(!location.hash)draw();avisar(false)}catch(e){file=a}}catch(e){}}
-function enter(d,s,primera){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+    try{const d=await decrypt(key);if(!yo)return;items=d.items;docs=d.docs;reg=d.registro;cal=d.calendario||null;if(!location.hash||location.hash==='#calendario')draw();avisar(false)}catch(e){file=a}}catch(e){}}
+function enter(d,s,primera){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;cal=d.calendario||null;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
   $('who').textContent=s.n+', clase '+s.c;$('hi').textContent='Bienvenido/a, '+s.n;$('login').hidden=true;$('app').hidden=false;draw();avisar(primera)}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
@@ -85,7 +106,7 @@ $('q').oninput=draw;
 $('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
 $('nok').onclick=()=>$('nov').close();$('nl').onclick=e=>{if(e.target.closest('a'))$('nov').close()};
-$('out').onclick=()=>{recien.clear();ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent=$('hi').textContent='';$('main').textContent='';location.hash='';gate()};
+$('out').onclick=()=>{recien.clear();ses(null);yo=null;items=[];docs={};cal=null;$('cal').textContent='';key=null;autor=$('by').textContent=$('hi').textContent='';$('main').textContent='';location.hash='';gate()};
 const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true),ms=$('dlg').querySelectorAll('[data-m]');
 const TIP={iphone:'Tiene que ser en Safari.',android:'Tiene que ser en Chrome.'};
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
