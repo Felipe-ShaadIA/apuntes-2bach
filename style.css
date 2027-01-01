@@ -48,3 +48,4 @@ header #by{color:var(--ink);font-weight:600}.read .by{color:var(--soft);margin-t
 #dlg [aria-pressed=true]{background:var(--act);color:var(--bg)}
 #login .avi{font-size:15px;line-height:1.4;margin:0}
 #login .avi{text-align:center;margin-top:-4px}header #hi{color:var(--ink);font:700 26px/1.15 Gabarito,Figtree,sans-serif;margin-top:12px}header [data-ins]{margin-top:12px}#now{width:100%;margin-top:12px}#tip{margin:10px 0 0;text-align:center}#tip:empty{display:none}#dlg #ok{margin-top:12px}
+mark{background:#ffd84d;color:#1b1722;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600;white-space:nowrap}#nov{max-height:90dvh;overflow:auto}#nov .list{margin:8px 0 6px}#nok{width:100%}

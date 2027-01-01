@@ -27,7 +27,7 @@ async function download(k,b){
 const body=x=>Object.hasOwn(docs,x.r)?norm(docs[x.r].h.replace(/<[^>]+>/g,'')):'';
 const day=d=>{const p=String(d).split('-');return +p[2]+' '+(M[p[1]-1]||'')};
 const li=(x,w)=>{const done=x.st==='listo',r=done&&Object.hasOwn(docs,x.r);
-  return `<li><div><strong>${esc(x.n)}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>${pdf(x.r)?`<button class="ed" data-p="${esc(x.r)}" aria-label="Descargar el PDF de ${esc(x.n)}">PDF</button>`:''}`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
+  return `<li><div><strong>${esc(x.n)}${recien.has(x.id)?' <mark>Nuevo</mark>':''}</strong><small>${w?esc(w)+' · ':''}${day(x.d)}</small></div>${r?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>${pdf(x.r)?`<button class="ed" data-p="${esc(x.r)}" aria-label="Descargar el PDF de ${esc(x.n)}">PDF</button>`:''}`:`<span class="st">${done?'Listo, en breve aquí':'Haciéndolo'}</span>`}</li>`};
 function reader(){
   const k=location.hash.slice(1),d=Object.hasOwn(docs,k)?docs[k]:null;
   document.querySelector('header').hidden=document.querySelector('footer').hidden=!!d;if(!d)return false;
@@ -54,21 +54,38 @@ async function apuntar(){
   enviando=true;
   try{await fetch(reg.u,{method:'POST',mode:'no-cors',credentials:'omit',body:new URLSearchParams({[reg.n]:yo.n,[reg.c]:yo.c})});localStorage.setItem(DIA,m)}catch(e){}
   enviando=false}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)apuntar()});addEventListener('online',apuntar);
-function enter(d,s){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
-  $('who').textContent=s.n+', clase '+s.c;$('hi').textContent='Bienvenido/a, '+s.n;$('login').hidden=true;$('app').hidden=false;draw()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){apuntar();refrescar()}});addEventListener('online',apuntar);
+// Avisa de los apuntes que han salido desde la última vez que se entró en este móvil.
+const VIS='apuntes-vistos',recien=new Set();let mirado=Date.now();
+function avisar(primera){
+  const listos=items.filter(x=>x.st==='listo');let v=null;try{v=JSON.parse(localStorage.getItem(VIS))}catch(e){}
+  if(!Array.isArray(v))v=primera?listos.map(x=>x.id):['eco3','desc'];
+  const nuevos=listos.filter(x=>!v.includes(x.id)),ok=()=>{try{localStorage.setItem(VIS,JSON.stringify(listos.map(x=>x.id)))}catch(e){}};
+  if(!nuevos.length)return ok();
+  nuevos.forEach(x=>{recien.add(x.id);open[x.s]=x.t});draw();
+  $('nt').textContent=nuevos.length>1?'Hay '+nuevos.length+' apuntes nuevos':'Hay apuntes nuevos';
+  $('nl').innerHTML=nuevos.map(x=>`<li><div><strong>${esc(x.n)}</strong><small>${esc((SUBS.find(s=>s[0]===x.s)||['',''])[1])}, ${+x.t}º trimestre</small></div>${Object.hasOwn(docs,x.r)?`<a class="go" href="#${esc(x.r)}" aria-label="Leer ${esc(x.n)}">Leer</a>`:''}</li>`).join('');
+  $('nov').onclose=ok;if(!$('nov').open)$('nov').showModal()}
+// Si la app se quedó abierta de fondo, al volver mira si hay algo nuevo.
+async function refrescar(){
+  if(!yo||Date.now()-mirado<60000)return;mirado=Date.now();
+  try{const f=await(await fetch('datos.json')).json();if(!yo||f.iv===file.iv)return;const a=file;file=f;
+    try{const d=await decrypt(key);if(!yo)return;items=d.items;docs=d.docs;reg=d.registro;if(!location.hash)draw();avisar(false)}catch(e){file=a}}catch(e){}}
+function enter(d,s,primera){yo=s;reg=d.registro;apuntar();items=d.items;docs=d.docs;autor=d.autor||'';$('by').textContent=autor;key=b64(s.k);open={};items.forEach(x=>{if(x.t===2)open[x.s]=2});
+  $('who').textContent=s.n+', clase '+s.c;$('hi').textContent='Bienvenido/a, '+s.n;$('login').hidden=true;$('app').hidden=false;draw();avisar(primera)}
 function gate(m){$('app').hidden=true;$('login').hidden=false;$('err').textContent=m||''}
 $('lf').onsubmit=async e=>{e.preventDefault();const n=$('ln').value.trim();if(!n)return;
   $('lb').disabled=true;$('err').textContent='Entrando…';
   try{await load()}catch(x){$('err').textContent='No hay conexión. Prueba otra vez.';$('lb').disabled=false;return}
-  try{const raw=await derive($('lp').value),d=await decrypt(raw),s={n,c:$('lc').value,k:to64(raw)};ses(s);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});$('lp').value='';$('err').textContent='';enter(d,s)}
+  try{const raw=await derive($('lp').value),d=await decrypt(raw),s={n,c:$('lc').value,k:to64(raw)};ses(s);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});$('lp').value='';$('err').textContent='';enter(d,s,true)}
   catch(x){$('err').textContent='La contraseña no es correcta.'}
   $('lb').disabled=false};
 $('ls').onchange=e=>{$('lp').type=e.target.checked?'text':'password'};
 $('q').oninput=draw;
 $('main').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)return download(p.dataset.p,p);const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,t=+b.dataset.t;open[k]=open[k]===t?0:t;draw();document.querySelector(`[data-k="${k}"][data-t="${t}"]`).focus({preventScroll:true})});
 addEventListener('hashchange',()=>{if(!$('app').hidden){draw();scrollTo(0,0)}});
-$('out').onclick=()=>{ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent=$('hi').textContent='';$('main').textContent='';location.hash='';gate()};
+$('nok').onclick=()=>$('nov').close();$('nl').onclick=e=>{if(e.target.closest('a'))$('nov').close()};
+$('out').onclick=()=>{recien.clear();ses(null);yo=null;items=[];docs={};key=null;autor=$('by').textContent=$('hi').textContent='';$('main').textContent='';location.hash='';gate()};
 const ins=document.querySelectorAll('[data-ins]'),hide=()=>ins.forEach(b=>b.hidden=true),ms=$('dlg').querySelectorAll('[data-m]');
 const TIP={iphone:'Tiene que ser en Safari.',android:'Tiene que ser en Chrome.'};
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)hide();
